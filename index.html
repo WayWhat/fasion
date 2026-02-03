@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>Hit & Blow</title>
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Cinzel', serif;
+      background: radial-gradient(circle at top, #2c2c2c, #0b0b0b);
+      color: #e0e0e0;
+      padding: 30px;
+    }
+
+    h1 {
+      text-align: center;
+      letter-spacing: 3px;
+      margin-bottom: 20px;
+    }
+
+    .controls {
+      text-align: center;
+      margin-bottom: 15px;
+    }
+
+    button {
+      background: #333;
+      color: #eee;
+      border: 1px solid #777;
+      padding: 8px 14px;
+      margin: 4px;
+      cursor: pointer;
+      font-family: 'Cinzel', serif;
+    }
+
+    button:hover {
+      background: #555;
+    }
+
+    input {
+      background: #111;
+      color: #fff;
+      border: 1px solid #666;
+      padding: 8px;
+      width: 180px;
+      font-family: 'Cinzel', serif;
+      text-align: center;
+      letter-spacing: 3px;
+    }
+
+    #status {
+      text-align: center;
+      font-size: 18px;
+      margin: 15px 0;
+    }
+
+    #log {
+      background: rgba(0,0,0,0.6);
+      border: 1px solid #444;
+      padding: 12px;
+      height: 220px;
+      overflow-y: auto;
+    }
+
+    .safe { color: #8bcf9b; }
+    .warn { color: #e0c36a; }
+    .danger { color: #e06a6a; }
+
+    .result {
+      margin-top: 8px;
+    }
+
+    strong {
+      display: block;
+      margin-top: 10px;
+      text-align: center;
+      font-size: 20px;
+    }
+  </style>
+</head>
+<body>
+
+<h1>HIT & BLOW</h1>
+
+<div class="controls">
+  <button onclick="setMode(4)">通常（4桁）</button>
+  <button onclick="setMode(6)">激ムズ（6桁）</button>
+  <button onclick="startGame()">リスタート</button>
+</div>
+
+<p id="status"></p>
+
+<div class="controls">
+  <input type="text" id="guess" placeholder="数字を入力">
+  <button onclick="check()">判定</button>
+</div>
+
+<div id="log"></div>
+
+<script>
+let answer = [];
+let digit = 4;
+let count = 0;
+const maxTry = 10;
+let gameOver = false;
+
+function setMode(d) {
+  digit = d;
+  startGame();
+}
+
+function startGame() {
+  answer = [];
+  for (let i = 0; i < digit; i++) {
+    answer.push(Math.floor(Math.random() * 10));
+  }
+  count = 0;
+  gameOver = false;
+  document.getElementById("log").innerHTML = "";
+  document.getElementById("guess").value = "";
+  updateStatus();
+
+  console.log("答え:", answer.join(""));
+}
+
+function updateStatus() {
+  const remain = maxTry - count;
+  const status = document.getElementById("status");
+
+  status.className = "";
+  if (remain <= 3) status.classList.add("danger");
+  else if (remain <= 6) status.classList.add("warn");
+  else status.classList.add("safe");
+
+  status.textContent = `${digit}桁モード｜残り ${remain} 回`;
+}
+
+function check() {
+  if (gameOver) return;
+
+  const input = document.getElementById("guess").value;
+
+  if (input.length !== digit || !/^\d+$/.test(input)) {
+    alert(`${digit}桁の数字を入力してください`);
+    return;
+  }
+
+  count++;
+
+  let hit = 0;
+  let blow = 0;
+
+  const inputArr = input.split("").map(Number);
+  const answerCopy = [...answer];
+  const inputCopy = [...inputArr];
+
+  // Hit
+  for (let i = 0; i < digit; i++) {
+    if (inputCopy[i] === answerCopy[i]) {
+      hit++;
+      answerCopy[i] = null;
+      inputCopy[i] = -1;
+    }
+  }
+
+  // Blow
+  for (let i = 0; i < digit; i++) {
+    const idx = answerCopy.indexOf(inputCopy[i]);
+    if (idx !== -1 && inputCopy[i] !== -1) {
+      blow++;
+      answerCopy[idx] = null;
+    }
+  }
+
+  const log = document.getElementById("log");
+  log.innerHTML += `<div class="result">${count}回目：${input} → Hit:${hit} Blow:${blow}</div>`;
+
+  updateStatus();
+
+  if (hit === digit) {
+    log.innerHTML += `<strong class="safe">🎉 CLEAR</strong>`;
+    gameOver = true;
+  } else if (count >= maxTry) {
+    log.innerHTML += `<strong class="danger">💀 GAME OVER<br>答え：${answer.join("")}</strong>`;
+    gameOver = true;
+  }
+
+  document.getElementById("guess").value = "";
+}
+
+startGame();
+</script>
+
+</body>
+</html>
